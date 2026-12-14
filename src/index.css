@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-cream: #fbf7f1;
+  --color-cream-deep: #f4ebdf;
+  --color-ink: #2b2118;
+  --color-ink-soft: #6f5f51;
+
+  --color-paprika-50: #fdf1ec;
+  --color-paprika-100: #fadfd3;
+  --color-paprika-500: #d9542f;
+  --color-paprika-600: #bd4322;
+  --color-paprika-700: #9a3619;
+
+  --color-basil-50: #f0f3e7;
+  --color-basil-600: #5a6a35;
+  --color-basil-700: #46532a;
+
+  --font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, Cambria,
+    'Times New Roman', serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-cream text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-paprika-500;
+  }
+}
