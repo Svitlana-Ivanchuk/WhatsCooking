@@ -6,7 +6,7 @@ import { MealTags } from './MealTags'
 
 export function RecipeCard({ meal }: { meal: Meal }) {
   return (
-    <article className="group/card relative flex w-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-ink/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-ink/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="group/card relative flex w-full flex-col overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-ink/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-ink/10 dark:ring-line dark:hover:shadow-black/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <Link
         to={`/recipe/${encodeURIComponent(meal.id)}`}
         className="flex flex-1 flex-col rounded-3xl focus-visible:outline-offset-4"

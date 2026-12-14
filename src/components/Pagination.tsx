@@ -8,7 +8,7 @@ interface PaginationProps {
 }
 
 const arrowClass =
-  'inline-flex h-10 items-center gap-1 rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-ink/10 bg-white transition hover:bg-cream-deep disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white'
+  'inline-flex h-10 items-center gap-1 rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-ink/10 bg-surface transition hover:bg-cream-deep disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface dark:ring-line'
 
 export function Pagination({ page, totalPages, onPageChange }: PaginationProps) {
   if (totalPages <= 1) return null
@@ -38,7 +38,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
                 className={`grid size-10 place-items-center rounded-full text-sm font-semibold tabular-nums transition ${
                   item === page
                     ? 'bg-ink text-cream shadow-sm'
-                    : 'text-ink hover:bg-white hover:ring-1 hover:ring-ink/10'
+                    : 'text-ink hover:bg-surface hover:ring-1 hover:ring-ink/10 dark:hover:ring-line'
                 }`}
               >
                 {item}

@@ -66,7 +66,7 @@ function RecipeDetails({ meal }: { meal: Meal }) {
           src={meal.thumbnail}
           alt={meal.name}
           loading="eager"
-          className="aspect-square w-full rounded-3xl shadow-xl shadow-ink/10"
+          className="aspect-square w-full rounded-3xl shadow-xl shadow-ink/10 dark:shadow-black/30"
         />
       </div>
 
@@ -124,7 +124,7 @@ export function RecipePage() {
           action={
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-full bg-paprika-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-paprika-600"
+              className="inline-flex items-center gap-2 rounded-full bg-paprika-500 px-5 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:bg-paprika-600"
             >
               Browse recipes
             </Link>

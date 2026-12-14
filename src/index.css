@@ -16,13 +16,45 @@
   --color-basil-600: #5a6a35;
   --color-basil-700: #46532a;
 
+  /* Theme roles. Light values equal the plain white they replace. */
+  --color-surface: #ffffff;
+  --color-field: #ffffff;
+  --color-on-accent: #ffffff;
+  /* Solid divider color; used only with the dark: variant. */
+  --color-line: #4a554d;
+
   --font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, Cambria,
     'Times New Roman', serif;
 }
 
+/* Dark theme: <html data-theme="dark">, set by src/theme/theme.ts and the inline script in index.html. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @layer base {
   html {
     color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-cream: #202522;
+    --color-cream-deep: #39443d;
+    --color-surface: #303a34;
+    --color-field: #39443d;
+    --color-ink: #f4f1ea;
+    --color-ink-soft: #b8c0b8;
+    --color-on-accent: #202522;
+
+    --color-paprika-50: #3f2f28;
+    --color-paprika-100: #573a2e;
+    --color-paprika-500: #ee8560;
+    --color-paprika-600: #f29a79;
+    --color-paprika-700: #f6b49a;
+
+    --color-basil-50: #36402e;
+    --color-basil-600: #a9bc7e;
+    --color-basil-700: #c4d3a0;
   }
 
   body {

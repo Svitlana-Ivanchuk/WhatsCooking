@@ -12,7 +12,7 @@ export function NotFoundPage() {
         action={
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-full bg-paprika-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-paprika-600"
+            className="inline-flex items-center gap-2 rounded-full bg-paprika-500 px-5 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:bg-paprika-600"
           >
             Back to recipes
           </Link>

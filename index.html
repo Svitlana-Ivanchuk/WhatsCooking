@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="What's Cooking? Find your next favorite dish." />
     <meta name="theme-color" content="#fbf7f1" />
+    <script>
+      // Applies the saved theme before the first paint, so a dark page never flashes light.
+      // Key, value and color must match src/theme/theme.ts (checked by src/theme/indexHtml.test.ts).
+      try {
+        if (localStorage.getItem('whats-cooking:theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#202522')
+        }
+      } catch {}
+    </script>
     <title>What's Cooking?</title>
   </head>
   <body>

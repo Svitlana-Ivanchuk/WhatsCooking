@@ -8,7 +8,7 @@ export function LoadingState({ count = 8 }: { count?: number }) {
       <span className="sr-only">Loading recipes…</span>
       <RecipeGrid>
         {Array.from({ length: count }, (_, index) => (
-          <li key={index} aria-hidden="true" className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5">
+          <li key={index} aria-hidden="true" className="overflow-hidden rounded-3xl bg-surface ring-1 ring-ink/5 dark:ring-line">
             <div className="aspect-4/3 animate-pulse bg-cream-deep" />
             <div className="space-y-3 p-5">
               <div className="h-5 w-4/5 animate-pulse rounded-full bg-cream-deep" />
@@ -36,7 +36,7 @@ interface MessageProps {
 function Message({ icon, title, children, action, role }: MessageProps) {
   return (
     <div role={role} className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
-      <div className="mb-5 grid size-16 place-items-center rounded-full bg-white text-paprika-500 shadow-sm ring-1 ring-ink/5">
+      <div className="mb-5 grid size-16 place-items-center rounded-full bg-surface text-paprika-500 shadow-sm ring-1 ring-ink/5 dark:ring-line">
         {icon}
       </div>
       <h2 className="font-display text-2xl font-semibold text-ink">{title}</h2>
@@ -51,7 +51,7 @@ export function PrimaryButton({ onClick, children }: { onClick: () => void; chil
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-full bg-paprika-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-paprika-600"
+      className="inline-flex items-center gap-2 rounded-full bg-paprika-500 px-5 py-2.5 text-sm font-semibold text-on-accent shadow-sm transition hover:bg-paprika-600"
     >
       {children}
     </button>

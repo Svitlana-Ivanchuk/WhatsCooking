@@ -32,7 +32,7 @@ export function FavoriteButton({ mealId, mealName, variant = 'overlay' }: Favori
         className={`group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold ring-1 transition-colors ${
           active
             ? 'bg-paprika-50 text-paprika-700 ring-paprika-100 hover:bg-paprika-100'
-            : 'bg-white text-ink ring-ink/10 hover:bg-cream-deep'
+            : 'bg-surface text-ink ring-ink/10 hover:bg-cream-deep dark:ring-line'
         }`}
       >
         {icon}
@@ -48,7 +48,7 @@ export function FavoriteButton({ mealId, mealName, variant = 'overlay' }: Favori
       aria-pressed={active}
       aria-label={label}
       title={active ? 'Remove from favorites' : 'Add to favorites'}
-      className="group grid size-10 place-items-center rounded-full bg-white/90 shadow-md backdrop-blur transition hover:scale-105 hover:bg-white"
+      className="group grid size-10 place-items-center rounded-full bg-surface/90 shadow-md backdrop-blur transition hover:scale-105 hover:bg-surface dark:hover:bg-field"
     >
       {icon}
     </button>

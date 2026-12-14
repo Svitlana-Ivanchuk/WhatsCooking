@@ -26,7 +26,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
-      <footer className="border-t border-ink/5 py-8 text-center text-sm text-ink-soft">
+      <footer className="border-t border-ink/5 py-8 dark:border-line text-center text-sm text-ink-soft">
         Recipe data from{' '}
         <a
           href="https://www.themealdb.com/"
