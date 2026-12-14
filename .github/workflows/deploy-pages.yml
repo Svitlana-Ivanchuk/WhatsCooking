@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A failing test stops the deploy.
+      - run: npm test
       # The site is served from /<repo-name>/, so assets and routes need that base path.
       - run: npm run build -- --base=/${{ github.event.repository.name }}/
       # SPA fallback: GitHub Pages serves 404.html for unknown paths, so deep links load the app.

@@ -63,10 +63,10 @@ export function EmptyState({ query, onClear }: { query: string; onClear: () => v
     <Message
       role="status"
       icon={<SearchX className="size-7" aria-hidden="true" />}
-      title="No recipes found"
+      title="No recipes found. Try another search."
       action={<PrimaryButton onClick={onClear}>Clear search</PrimaryButton>}
     >
-      We couldn&apos;t find anything for “{query}”. Try another dish or ingredient name.
+      Nothing matched “{query}”.
     </Message>
   )
 }

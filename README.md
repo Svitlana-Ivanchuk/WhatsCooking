@@ -16,4 +16,5 @@ npm run dev
 - `npm run dev` — start the dev server.
 - `npm run build` — type-check and build to `dist/`.
 - `npm run lint` — run oxlint.
+- `npm test` — run the tests (Vitest, jsdom, React Testing Library).
 - `npm run preview` — serve the production build.

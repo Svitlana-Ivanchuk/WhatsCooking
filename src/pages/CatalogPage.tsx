@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { searchMeals } from '../api/mealdb'
+import { getCachedMeals, searchMeals } from '../api/mealdb'
 import { Hero } from '../components/Hero'
 import { Pagination } from '../components/Pagination'
 import {
@@ -66,7 +66,11 @@ export function CatalogPage() {
     setQuery('')
   }, [setQuery])
 
-  const { state, retry } = useAsync(`search:${query}`, (signal) => searchMeals(query, signal))
+  const { state, retry } = useAsync(
+    `search:${query}`,
+    (signal) => searchMeals(query, signal),
+    getCachedMeals(query),
+  )
 
   const resultsRef = useRef<HTMLElement>(null)
   const pageSize = useMediaQuery(THREE_COLUMN_QUERY) ? THREE_COLUMN_PAGE_SIZE : PAGE_SIZE

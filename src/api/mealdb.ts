@@ -48,10 +48,24 @@ function normalizeMeals(meals: unknown): Meal[] {
   return meals.map(normalizeMeal).filter((meal): meal is Meal => meal !== null)
 }
 
+// The initial catalog does not change during a visit: load it once per page load,
+// so clearing the search shows it again without an empty request to the API.
+let initialCatalog: Meal[] | undefined
+
+/** The result searchMeals would give at once from memory, or undefined if it needs the API. */
+export function getCachedMeals(query: string): Meal[] | undefined {
+  return query.trim() ? undefined : initialCatalog
+}
+
 /** search.php?s= — an empty query returns the initial catalog. */
 export async function searchMeals(query: string, signal?: AbortSignal): Promise<Meal[]> {
-  const data = await fetchJson(`search.php?s=${encodeURIComponent(query.trim())}`, signal)
-  return normalizeMeals(data.meals)
+  const trimmed = query.trim()
+  if (!trimmed && initialCatalog) return initialCatalog
+  const data = await fetchJson(`search.php?s=${encodeURIComponent(trimmed)}`, signal)
+  const meals = normalizeMeals(data.meals)
+  // An empty catalog is a passing API problem: do not keep it, so clearing the search asks again.
+  if (!trimmed && meals.length > 0) initialCatalog = meals
+  return meals
 }
 
 /** lookup.php?i= — returns null when the recipe does not exist. */
