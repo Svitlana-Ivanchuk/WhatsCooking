@@ -337,3 +337,12 @@
 - Той самий сценарій із тимчасово поверненим старим кодом: у полі «pasta», символ «b» зник. Помилку відтворено, після цього виправлення повернуто.
 - Відкрив `/?q=chicken`, через JS клікнув «Next page», логотип, потім «Назад» і «Вперед» браузера: поле «chicken», потім порожнє, потім «chicken», потім знову порожнє. У консолі лише повідомлення Vite рівня DEBUG.
 - Повторив сценарій гонки з відновленим виправленням («pastab» лишилося), потім клікнув X у полі пошуку: поле порожнє, URL `/`, «Popular recipes».
+
+### Deployment
+
+Застосунок розгорнуто на GitHub Pages: https://svitlana-ivanchuk.github.io/WhatsCooking/
+
+- Workflow `.github/workflows/deploy-pages.yml` збирає проєкт при кожному push у `main` з base-шляхом `/WhatsCooking/` і публікує `dist`.
+- `dist/404.html` — копія `index.html`, щоб прямі посилання (наприклад, `/recipe/53322`) відкривали застосунок.
+- `BrowserRouter` отримує `basename={import.meta.env.BASE_URL}`, щоб маршрути працювали в підпапці.
+- У Settings → Pages джерело має бути «GitHub Actions».
