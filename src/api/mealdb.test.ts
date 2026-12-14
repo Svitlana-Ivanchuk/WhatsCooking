@@ -104,7 +104,53 @@ describe('normalizeMeal', () => {
       category: undefined,
       area: 'Thai',
       instructions: undefined,
+      ingredients: [],
     })
+  })
+
+  it('keeps only filled ingredient rows, with trimmed measures', async () => {
+    const { normalizeMeal } = await loadApi()
+    const meal = normalizeMeal({
+      idMeal: '1',
+      strIngredient1: ' Eggs ',
+      strMeasure1: ' 4 ',
+      strIngredient2: 'Salt',
+      strMeasure2: ' ',
+      strIngredient3: '',
+      strMeasure3: '1 cup', // a measure without an ingredient
+      strIngredient4: ' ',
+      strMeasure4: null,
+      strIngredient5: null,
+      strIngredient20: 'Sugar',
+      strMeasure20: '100g',
+    })
+    expect(meal?.ingredients).toEqual([
+      { name: 'Eggs', measure: '4' },
+      { name: 'Salt' },
+      { name: 'Sugar', measure: '100g' },
+    ])
+  })
+
+  it('reads the country, and keeps only http(s) video and source links', async () => {
+    const { normalizeMeal } = await loadApi()
+    expect(
+      normalizeMeal({
+        idMeal: '1',
+        strCountry: ' Aruba ',
+        strYoutube: 'https://www.youtube.com/watch?v=abc',
+        strSource: 'http://example.com/flan',
+      }),
+    ).toMatchObject({
+      country: 'Aruba',
+      videoUrl: 'https://www.youtube.com/watch?v=abc',
+      sourceUrl: 'http://example.com/flan',
+    })
+
+    for (const bad of ['', '  ', null, 'javascript:alert(1)', 'not a url', 'ftp://example.com/x']) {
+      const meal = normalizeMeal({ idMeal: '1', strYoutube: bad, strSource: bad })
+      expect(meal?.videoUrl).toBeUndefined()
+      expect(meal?.sourceUrl).toBeUndefined()
+    }
   })
 
   it('drops entries without an id', async () => {

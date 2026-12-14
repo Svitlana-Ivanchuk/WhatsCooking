@@ -5,6 +5,7 @@ import { getMealById } from '../api/mealdb'
 import { FavoriteButton } from '../components/FavoriteButton'
 import { MealImage } from '../components/MealImage'
 import { MealTags } from '../components/MealTags'
+import { RecipeIngredients } from '../components/RecipeIngredients'
 import { ErrorState, NotFoundMessage } from '../components/StatusStates'
 import { useAsync } from '../hooks/useAsync'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -60,8 +61,12 @@ function RecipeDetails({ meal }: { meal: Meal }) {
     .filter(Boolean)
 
   return (
-    <article className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-      <div className="lg:sticky lg:top-24 lg:self-start">
+    // Wide screens: image, then ingredients on the left; title, then instructions on the right.
+    // Rows: [title] [rest of image | instructions] [ingredients | instructions]. The image spans
+    // rows 1-2 and the instructions rows 2-3, so neither column has a gap.
+    // Narrow screens: one column in source order — image, title, ingredients, instructions.
+    <article className="grid gap-8 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-12 lg:gap-y-10">
+      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
         <MealImage
           src={meal.thumbnail}
           alt={meal.name}
@@ -70,7 +75,7 @@ function RecipeDetails({ meal }: { meal: Meal }) {
         />
       </div>
 
-      <div>
+      <div className="lg:col-start-2 lg:row-start-1">
         <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight text-ink sm:text-5xl">
           {meal.name}
         </h1>
@@ -80,22 +85,31 @@ function RecipeDetails({ meal }: { meal: Meal }) {
         <div className="mt-6">
           <FavoriteButton mealId={meal.id} mealName={meal.name} variant="pill" />
         </div>
-
-        <section aria-labelledby="instructions-heading" className="mt-10">
-          <h2 id="instructions-heading" className="font-display text-2xl font-semibold text-ink">
-            Instructions
-          </h2>
-          {paragraphs.length > 0 ? (
-            <div className="mt-4 space-y-4 text-base leading-relaxed text-ink/90">
-              {paragraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 text-ink-soft">No instructions available.</p>
-          )}
-        </section>
       </div>
+
+      {meal.ingredients.length > 0 && (
+        <div className="lg:col-start-1 lg:row-start-3 lg:self-start">
+          <RecipeIngredients ingredients={meal.ingredients} headingLevel="h2" headingId="ingredients-heading" />
+        </div>
+      )}
+
+      <section
+        aria-labelledby="instructions-heading"
+        className="lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:self-start"
+      >
+        <h2 id="instructions-heading" className="font-display text-2xl font-semibold text-ink">
+          Instructions
+        </h2>
+        {paragraphs.length > 0 ? (
+          <div className="mt-4 space-y-4 text-base leading-relaxed text-ink/90">
+            {paragraphs.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-ink-soft">No instructions available.</p>
+        )}
+      </section>
     </article>
   )
 }

@@ -12,12 +12,14 @@ import {
 } from '../components/paging'
 import { RecipeCard } from '../components/RecipeCard'
 import { RecipeGrid } from '../components/RecipeGrid'
+import { RecipeModal } from '../components/RecipeModal'
 import { SearchBar } from '../components/SearchBar'
 import { EmptyState, ErrorState, LoadingState } from '../components/StatusStates'
 import { useAsync } from '../hooks/useAsync'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import type { Meal } from '../types/meal'
 
 export function CatalogPage() {
   useDocumentTitle()
@@ -72,6 +74,12 @@ export function CatalogPage() {
     getCachedMeals(query),
   )
 
+  // The recipe shown in the modal. The URL does not change, so the catalog stays where it is.
+  // `opener` is the card button that opened it: focus goes back there on close.
+  const [selected, setSelected] = useState<{ meal: Meal; opener: HTMLElement } | null>(null)
+  const openModal = useCallback((meal: Meal, opener: HTMLElement) => setSelected({ meal, opener }), [])
+  const closeModal = useCallback(() => setSelected(null), [])
+
   const resultsRef = useRef<HTMLElement>(null)
   const pageSize = useMediaQuery(THREE_COLUMN_QUERY) ? THREE_COLUMN_PAGE_SIZE : PAGE_SIZE
   const meals = state.status === 'success' ? state.data : []
@@ -123,7 +131,7 @@ export function CatalogPage() {
             <RecipeGrid>
               {visibleMeals.map((meal) => (
                 <li key={meal.id} className="flex">
-                  <RecipeCard meal={meal} />
+                  <RecipeCard meal={meal} onOpen={openModal} />
                 </li>
               ))}
             </RecipeGrid>
@@ -131,6 +139,11 @@ export function CatalogPage() {
           </>
         )}
       </section>
+
+      {/* key: a new recipe gets a fresh modal, never the previous recipe's content. */}
+      {selected && (
+        <RecipeModal key={selected.meal.id} meal={selected.meal} opener={selected.opener} onClose={closeModal} />
+      )}
     </>
   )
 }

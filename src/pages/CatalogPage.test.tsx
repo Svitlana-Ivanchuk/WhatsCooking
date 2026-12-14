@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -240,5 +240,67 @@ describe('CatalogPage search', () => {
       'aria-pressed',
       'true',
     )
+  })
+})
+
+describe('CatalogPage recipe modal', () => {
+  it('a click on a card opens the modal for that recipe, without a request', async () => {
+    const { user } = await openCatalog()
+    const callsBefore = fetchMock.mock.calls.length
+
+    await user.click(screen.getByRole('button', { name: 'Cacik' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Cacik' })
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Cacik' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('img', { name: 'Cacik' })).toHaveAttribute('src', `${THUMB}2.jpg`)
+    expect(fetchMock.mock.calls.length).toBe(callsBefore)
+    // The catalog is still there behind the modal.
+    expect(screen.getByRole('heading', { name: 'Popular recipes' })).toBeInTheDocument()
+  })
+
+  it('a click on the heart toggles the favorite and does not open the modal', async () => {
+    const { user } = await openCatalog()
+
+    await user.click(screen.getByRole('button', { name: 'Add Flan to favorites' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Flan from favorites' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opening another recipe shows only that recipe', async () => {
+    const { user } = await openCatalog()
+
+    await user.click(screen.getByRole('button', { name: 'Flan' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close recipe' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cacik' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveAccessibleName('Cacik')
+    expect(dialog).not.toHaveTextContent('Flan')
+  })
+
+  it('returns focus to the card even when a click does not focus the button (Safari)', async () => {
+    await openCatalog()
+    const card = screen.getByRole('button', { name: 'Cacik' })
+    // fireEvent.click does not move focus, like a mouse click in Safari.
+    fireEvent.click(card)
+    expect(card).not.toHaveFocus()
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close recipe' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(card).toHaveFocus()
+  })
+
+  it('closing keeps the favorites changed in the modal', async () => {
+    const { user } = await openCatalog()
+
+    await user.click(screen.getByRole('button', { name: 'Flan' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Add Flan to favorites' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close recipe' }))
+
+    expect(screen.getByRole('button', { name: 'Remove Flan from favorites' })).toHaveAttribute('aria-pressed', 'true')
+    expect(JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]')).toEqual(['1'])
   })
 })

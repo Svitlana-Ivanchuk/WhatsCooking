@@ -1,4 +1,4 @@
-import type { Meal, RawMeal } from '../types/meal'
+import type { Ingredient, Meal, RawMeal } from '../types/meal'
 
 export const BASE_URL = 'https://www.themealdb.com/api/json/v1/1/'
 
@@ -26,6 +26,32 @@ function cleanString(value: unknown): string | undefined {
   return trimmed === '' ? undefined : trimmed
 }
 
+/** Keeps only absolute http(s) URLs, so a link can never run a `javascript:` URL. */
+function cleanUrl(value: unknown): string | undefined {
+  const text = cleanString(value)
+  if (!text) return undefined
+  try {
+    const url = new URL(text)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** TheMealDB has 20 numbered ingredient slots; empty ones hold "", " " or null. */
+const INGREDIENT_SLOTS = 20
+
+function collectIngredients(meal: RawMeal): Ingredient[] {
+  const ingredients: Ingredient[] = []
+  for (let slot = 1; slot <= INGREDIENT_SLOTS; slot++) {
+    const name = cleanString(meal[`strIngredient${slot}`])
+    if (!name) continue // a measure without an ingredient says nothing
+    const measure = cleanString(meal[`strMeasure${slot}`])
+    ingredients.push(measure ? { name, measure } : { name })
+  }
+  return ingredients
+}
+
 /** Converts an API meal to a Meal. Returns null when the entry has no id. */
 export function normalizeMeal(raw: unknown): Meal | null {
   if (typeof raw !== 'object' || raw === null) return null
@@ -38,7 +64,11 @@ export function normalizeMeal(raw: unknown): Meal | null {
     thumbnail: cleanString(meal.strMealThumb),
     category: cleanString(meal.strCategory),
     area: cleanString(meal.strArea),
+    country: cleanString(meal.strCountry),
     instructions: cleanString(meal.strInstructions),
+    ingredients: collectIngredients(meal),
+    videoUrl: cleanUrl(meal.strYoutube),
+    sourceUrl: cleanUrl(meal.strSource),
   }
 }
 

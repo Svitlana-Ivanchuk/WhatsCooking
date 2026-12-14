@@ -17,6 +17,18 @@ window.matchMedia = (query: string): MediaQueryList => ({
 // jsdom has no layout, so scrollIntoView (used by pagination) is missing.
 Element.prototype.scrollIntoView = () => {}
 
+// jsdom has no modal dialogs (showModal, close). Only the open state is modeled: no top layer, no inert page.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+}
+if (!HTMLDialogElement.prototype.close) {
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open')
+  }
+}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
