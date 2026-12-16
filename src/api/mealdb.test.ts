@@ -159,3 +159,31 @@ describe('normalizeMeal', () => {
     expect(normalizeMeal(null)).toBeNull()
   })
 })
+
+describe('getMealsByIds', () => {
+  it('keeps the order, asks only for unknown recipes, and fills in for a missing one', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const id = new URL(url).searchParams.get('i')
+      const found = [{ idMeal: id ?? '1', strMeal: id ? `Dish ${id}` : 'Found by search' }]
+      return new Response(JSON.stringify({ meals: id === '3' ? null : found }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { searchMeals, getMealsByIds, getKnownMeal } = await loadApi()
+    await searchMeals('found')
+    expect(getKnownMeal('2')).toBeUndefined()
+
+    const meals = await getMealsByIds(['3', '2', '1'])
+    expect(meals.map((meal) => meal.name)).toEqual(['Untitled recipe', 'Dish 2', 'Found by search'])
+    expect(getKnownMeal('2')?.name).toBe('Dish 2')
+    expect(fetchMock).toHaveBeenCalledTimes(3) // the search, and the recipes 3 and 2
+
+    await getMealsByIds(['1', '2'])
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('fails when a request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
+    const { getMealsByIds } = await loadApi()
+    await expect(getMealsByIds(['1'])).rejects.toThrow('HTTP 500')
+  })
+})

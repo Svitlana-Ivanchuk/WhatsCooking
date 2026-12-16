@@ -6,6 +6,7 @@ import { FavoriteButton } from '../components/FavoriteButton'
 import { MealImage } from '../components/MealImage'
 import { MealTags } from '../components/MealTags'
 import { RecipeIngredients } from '../components/RecipeIngredients'
+import { RecipeLinks } from '../components/RecipeLinks'
 import { ErrorState, NotFoundMessage } from '../components/StatusStates'
 import { useAsync } from '../hooks/useAsync'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -85,6 +86,7 @@ function RecipeDetails({ meal }: { meal: Meal }) {
         <div className="mt-6">
           <FavoriteButton mealId={meal.id} mealName={meal.name} variant="pill" />
         </div>
+        <RecipeLinks meal={meal} className="mt-4" />
       </div>
 
       {meal.ingredients.length > 0 && (

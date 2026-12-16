@@ -6,6 +6,8 @@ export interface FavoritesContextValue {
   isFavorite: (id: string) => boolean
   toggleFavorite: (id: string) => void
   count: number
+  /** Oldest first: the order in which they were added. */
+  favoriteIds: string[]
 }
 
 export const FavoritesContext = createContext<FavoritesContextValue | null>(null)

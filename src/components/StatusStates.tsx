@@ -1,6 +1,22 @@
-import { RotateCw, SearchX, TriangleAlert } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Heart, RotateCw, SearchX, TriangleAlert } from 'lucide-react'
+import type { ReactNode, Ref } from 'react'
 import { RecipeGrid } from './RecipeGrid'
+
+export function RecipeCardSkeleton({ ref }: { ref?: Ref<HTMLLIElement> }) {
+  return (
+    <li ref={ref} aria-hidden="true" className="overflow-hidden rounded-3xl bg-surface ring-1 ring-ink/5 dark:ring-line">
+      <div className="aspect-4/3 animate-pulse bg-cream-deep" />
+      <div className="space-y-3 p-5">
+        <div className="h-5 w-4/5 animate-pulse rounded-full bg-cream-deep" />
+        <div className="h-5 w-1/2 animate-pulse rounded-full bg-cream-deep" />
+        <div className="flex gap-2 pt-2">
+          <div className="h-6 w-20 animate-pulse rounded-full bg-cream-deep" />
+          <div className="h-6 w-16 animate-pulse rounded-full bg-cream-deep" />
+        </div>
+      </div>
+    </li>
+  )
+}
 
 export function LoadingState({ count = 8 }: { count?: number }) {
   return (
@@ -8,17 +24,7 @@ export function LoadingState({ count = 8 }: { count?: number }) {
       <span className="sr-only">Loading recipes…</span>
       <RecipeGrid>
         {Array.from({ length: count }, (_, index) => (
-          <li key={index} aria-hidden="true" className="overflow-hidden rounded-3xl bg-surface ring-1 ring-ink/5 dark:ring-line">
-            <div className="aspect-4/3 animate-pulse bg-cream-deep" />
-            <div className="space-y-3 p-5">
-              <div className="h-5 w-4/5 animate-pulse rounded-full bg-cream-deep" />
-              <div className="h-5 w-1/2 animate-pulse rounded-full bg-cream-deep" />
-              <div className="flex gap-2 pt-2">
-                <div className="h-6 w-20 animate-pulse rounded-full bg-cream-deep" />
-                <div className="h-6 w-16 animate-pulse rounded-full bg-cream-deep" />
-              </div>
-            </div>
-          </li>
+          <RecipeCardSkeleton key={index} />
         ))}
       </RecipeGrid>
     </div>
@@ -68,6 +74,16 @@ export function EmptyState({ query, onClear }: { query: string; onClear: () => v
     >
       Nothing matched “{query}”.
     </Message>
+  )
+}
+
+export function NoFavoritesState() {
+  return (
+    <Message
+      role="status"
+      icon={<Heart className="size-7" aria-hidden="true" />}
+      title="You have no favorite recipes yet"
+    />
   )
 }
 

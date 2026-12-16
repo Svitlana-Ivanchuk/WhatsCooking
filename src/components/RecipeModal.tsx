@@ -1,5 +1,5 @@
-import { ArrowUpRight, CirclePlay, ExternalLink, X } from 'lucide-react'
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
+import { ArrowUpRight, X } from 'lucide-react'
+import { useEffect, useId, useRef, type MouseEvent, type RefObject, type SyntheticEvent } from 'react'
 import { Link } from 'react-router'
 import { useScrollLock } from '../hooks/useScrollLock'
 import type { Meal } from '../types/meal'
@@ -7,27 +7,13 @@ import { FavoriteButton } from './FavoriteButton'
 import { MealImage } from './MealImage'
 import { MealTags } from './MealTags'
 import { RecipeIngredients } from './RecipeIngredients'
+import { RecipeLinks } from './RecipeLinks'
 
 function toParagraphs(text?: string): string[] {
   return (text ?? '')
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-}
-
-function OutboundLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-paprika-700 underline decoration-paprika-500/40 underline-offset-4 hover:decoration-paprika-500"
-    >
-      {icon}
-      {children}
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  )
 }
 
 interface RecipeModalProps {
@@ -101,7 +87,6 @@ export function RecipeModal({ meal, onClose, opener, fallbackFocus, onOpenRecipe
   }
 
   const paragraphs = toParagraphs(meal.instructions)
-  const hasLinks = Boolean(meal.videoUrl || meal.sourceUrl)
   const hasBody = meal.ingredients.length > 0 || paragraphs.length > 0
 
   return (
@@ -149,20 +134,7 @@ export function RecipeModal({ meal, onClose, opener, fallbackFocus, onOpenRecipe
                 <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
-            {hasLinks && (
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
-                {meal.videoUrl && (
-                  <OutboundLink href={meal.videoUrl} icon={<CirclePlay className="size-4" aria-hidden="true" />}>
-                    Watch video
-                  </OutboundLink>
-                )}
-                {meal.sourceUrl && (
-                  <OutboundLink href={meal.sourceUrl} icon={<ExternalLink className="size-4" aria-hidden="true" />}>
-                    Original recipe
-                  </OutboundLink>
-                )}
-              </div>
-            )}
+            <RecipeLinks meal={meal} />
           </div>
         </div>
 

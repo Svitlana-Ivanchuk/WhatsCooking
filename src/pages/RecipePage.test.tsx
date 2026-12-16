@@ -62,3 +62,50 @@ describe('RecipePage ingredients', () => {
     expect(screen.getByRole('heading', { name: 'Instructions' })).toBeInTheDocument()
   })
 })
+
+describe('RecipePage links', () => {
+  const VIDEO = 'https://www.youtube.com/watch?v=abc'
+  const SOURCE = 'https://example.com/recipe'
+
+  async function openRecipe(links: Record<string, unknown>) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ meals: [{ idMeal: '7', strMeal: 'Flan', ...links }] }))),
+    )
+    renderRecipe('7')
+    await screen.findByRole('heading', { level: 1, name: 'Flan' })
+  }
+  const video = () => screen.queryByRole('link', { name: /Watch video/ })
+  const source = () => screen.queryByRole('link', { name: /Original recipe/ })
+
+  it('links to the video and the original recipe, each in a new tab', async () => {
+    await openRecipe({ strYoutube: VIDEO, strSource: SOURCE })
+    expect(video()).toHaveAttribute('href', VIDEO)
+    expect(source()).toHaveAttribute('href', SOURCE)
+    for (const link of [video(), source()]) {
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noreferrer')
+    }
+  })
+
+  it('shows only the link that the recipe has', async () => {
+    await openRecipe({ strYoutube: VIDEO, strSource: '' })
+    expect(video()).toBeInTheDocument()
+    expect(source()).not.toBeInTheDocument()
+  })
+
+  it.each([[null], [undefined], [''], ['not a url'], ['javascript:alert(1)']])(
+    'shows no link and no empty block for %j',
+    async (bad) => {
+      await openRecipe({ strYoutube: bad, strSource: bad })
+      expect(video()).not.toBeInTheDocument()
+      expect(source()).not.toBeInTheDocument()
+      // The heart is the last thing in the title block.
+      const titleBlock = screen.getByRole('heading', { level: 1 }).parentElement
+      expect(titleBlock?.lastElementChild).toContainElement(
+        screen.getByRole('button', { name: 'Add Flan to favorites' }),
+      )
+      expect(document.body).not.toHaveTextContent(/undefined|null/)
+    },
+  )
+})

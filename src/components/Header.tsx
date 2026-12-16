@@ -21,17 +21,19 @@ export function Header() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <p
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm ring-1 ring-ink/5 dark:ring-line"
-            aria-live="polite"
+          <Link
+            to="/favorites"
+            className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink shadow-sm ring-1 ring-ink/5 transition hover:bg-cream-deep dark:ring-line"
           >
             <Heart
               className={`size-4 ${count > 0 ? 'fill-paprika-500 text-paprika-500' : 'text-ink-soft'}`}
               aria-hidden="true"
             />
-            <span className="tabular-nums">{count}</span>
-            <span className="sr-only">{count === 1 ? 'favorite recipe' : 'favorite recipes'}</span>
-          </p>
+            <span aria-live="polite" aria-atomic="true">
+              <span className="tabular-nums">{count}</span>{' '}
+              <span className="sr-only">{count === 1 ? 'favorite recipe' : 'favorite recipes'}</span>
+            </span>
+          </Link>
         </div>
       </div>
     </header>

@@ -78,6 +78,14 @@ function normalizeMeals(meals: unknown): Meal[] {
   return meals.map(normalizeMeal).filter((meal): meal is Meal => meal !== null)
 }
 
+// Every recipe loaded during this visit, so a list of ids (the favorites) asks only for the others.
+const knownMeals = new Map<string, Meal>()
+
+function remember(meals: Meal[]): Meal[] {
+  for (const meal of meals) knownMeals.set(meal.id, meal)
+  return meals
+}
+
 // The initial catalog does not change during a visit: load it once per page load,
 // so clearing the search shows it again without an empty request to the API.
 let initialCatalog: Meal[] | undefined
@@ -92,7 +100,7 @@ export async function searchMeals(query: string, signal?: AbortSignal): Promise<
   const trimmed = query.trim()
   if (!trimmed && initialCatalog) return initialCatalog
   const data = await fetchJson(`search.php?s=${encodeURIComponent(trimmed)}`, signal)
-  const meals = normalizeMeals(data.meals)
+  const meals = remember(normalizeMeals(data.meals))
   // An empty catalog is a passing API problem: do not keep it, so clearing the search asks again.
   if (!trimmed && meals.length > 0) initialCatalog = meals
   return meals
@@ -101,5 +109,30 @@ export async function searchMeals(query: string, signal?: AbortSignal): Promise<
 /** lookup.php?i= — returns null when the recipe does not exist. */
 export async function getMealById(id: string, signal?: AbortSignal): Promise<Meal | null> {
   const data = await fetchJson(`lookup.php?i=${encodeURIComponent(id)}`, signal)
-  return normalizeMeals(data.meals)[0] ?? null
+  return remember(normalizeMeals(data.meals))[0] ?? null
+}
+
+/** A recipe already loaded during this visit, or undefined if it needs the API. */
+export function getKnownMeal(id: string): Meal | undefined {
+  return knownMeals.get(id)
+}
+
+/**
+ * The recipes with these ids, in the same order; asks the API only for the ones not loaded yet.
+ * A recipe that no longer exists becomes an untitled one, so a saved id can still be shown and removed.
+ * Fails when any request fails, but only after all have ended: getKnownMeal then has the recipes that loaded.
+ */
+export async function getMealsByIds(ids: string[], signal?: AbortSignal): Promise<Meal[]> {
+  const load = async (id: string): Promise<Meal> => {
+    const meal = knownMeals.get(id) ?? (await getMealById(id, signal))
+    if (meal) return meal
+    const untitled: Meal = { id, name: UNTITLED_RECIPE, ingredients: [] }
+    remember([untitled])
+    return untitled
+  }
+  const results = await Promise.allSettled(ids.map(load))
+  return results.map((result) => {
+    if (result.status === 'rejected') throw result.reason
+    return result.value
+  })
 }

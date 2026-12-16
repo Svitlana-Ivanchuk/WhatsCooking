@@ -36,7 +36,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<FavoritesContextValue>(
-    () => ({ isFavorite: (id) => ids.has(id), toggleFavorite, count: ids.size }),
+    () => ({ isFavorite: (id) => ids.has(id), toggleFavorite, count: ids.size, favoriteIds: [...ids] }),
     [ids, toggleFavorite],
   )
 

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { Header } from './components/Header'
 import { CatalogPage } from './pages/CatalogPage'
+import { FavoritesPage } from './pages/FavoritesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RecipePage } from './pages/RecipePage'
 
@@ -22,6 +23,7 @@ export default function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<CatalogPage />} />
+          <Route path="/favorites" element={<FavoritesPage />} />
           <Route path="/recipe/:id" element={<RecipePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
