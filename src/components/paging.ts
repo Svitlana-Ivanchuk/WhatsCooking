@@ -1,10 +1,16 @@
-export const PAGE_SIZE = 8
-
-/** The 3-column grid (Tailwind lg up to xl) shows 6 cards: two full rows of 3. */
+/**
+ * Cards per page, matched to the columns of RecipeGrid so that full pages have full rows:
+ * 1 or 2 columns show 4 cards, 3 columns show 6, 4 columns show 8.
+ */
+export const PAGE_SIZE = 4
 export const THREE_COLUMN_PAGE_SIZE = 6
-export const THREE_COLUMN_QUERY = '(min-width: 64rem) and (max-width: 79.99rem)'
+export const FOUR_COLUMN_PAGE_SIZE = 8
 
-export function getTotalPages(itemCount: number, pageSize = PAGE_SIZE): number {
+/** The same limits as Tailwind's lg and xl, so columns and cards change together. */
+export const THREE_COLUMN_QUERY = '(min-width: 64rem)'
+export const FOUR_COLUMN_QUERY = '(min-width: 80rem)'
+
+export function getTotalPages(itemCount: number, pageSize: number): number {
   return Math.max(1, Math.ceil(itemCount / pageSize))
 }
 

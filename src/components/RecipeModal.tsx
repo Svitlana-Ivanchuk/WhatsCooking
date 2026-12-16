@@ -1,5 +1,5 @@
 import { ArrowUpRight, CirclePlay, ExternalLink, X } from 'lucide-react'
-import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type SyntheticEvent } from 'react'
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { Link } from 'react-router'
 import { useScrollLock } from '../hooks/useScrollLock'
 import type { Meal } from '../types/meal'
@@ -38,13 +38,17 @@ interface RecipeModalProps {
    * a button on mouse click, so document.activeElement is <body> there. Falls back to activeElement.
    */
   opener?: HTMLElement | null
+  /** Gets focus on close when `opener` is no longer on the page: a width change can replace the cards. */
+  fallbackFocus?: RefObject<HTMLElement | null>
+  /** Called just before the link to the recipe page is followed in this tab. */
+  onOpenRecipePage?: (meal: Meal) => void
 }
 
 /**
  * Recipe details over the catalog, in a native modal <dialog>: focus stays inside and the page behind is inert.
  * Closes with the X button, Esc, or a click on the dimmed backdrop. Shows only fields that have data.
  */
-export function RecipeModal({ meal, onClose, opener }: RecipeModalProps) {
+export function RecipeModal({ meal, onClose, opener, fallbackFocus, onOpenRecipePage }: RecipeModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pressStartedOnBackdrop = useRef(false)
   const titleId = useId()
@@ -56,13 +60,15 @@ export function RecipeModal({ meal, onClose, opener }: RecipeModalProps) {
     const dialog = dialogRef.current
     if (!dialog) return
     const returnTo = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    const fallback = fallbackFocus?.current
     if (!dialog.open) dialog.showModal()
     return () => {
       if (dialog.open) dialog.close()
-      // Back to the card that opened the modal; not when the page changed and the card is gone.
-      if (returnTo?.isConnected) returnTo.focus({ preventScroll: true })
+      // Back to the card that opened the modal. When the whole page changed, the fallback is gone too.
+      const target = [returnTo, fallback].find((element) => element?.isConnected)
+      target?.focus({ preventScroll: true })
     }
-  }, [opener])
+  }, [opener, fallbackFocus])
 
   // Esc: keep the dialog open until React unmounts it, so state and DOM agree.
   const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
@@ -86,6 +92,12 @@ export function RecipeModal({ meal, onClose, opener }: RecipeModalProps) {
   const handleClick = (event: MouseEvent<HTMLDialogElement>) => {
     if (pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose()
     pressStartedOnBackdrop.current = false
+  }
+
+  const handleRecipePageClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // With a modifier key the link opens in a new tab and the catalog stays.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    onOpenRecipePage?.(meal)
   }
 
   const paragraphs = toParagraphs(meal.instructions)
@@ -130,6 +142,7 @@ export function RecipeModal({ meal, onClose, opener }: RecipeModalProps) {
               <FavoriteButton mealId={meal.id} mealName={meal.name} variant="pill" />
               <Link
                 to={`/recipe/${encodeURIComponent(meal.id)}`}
+                onClick={handleRecipePageClick}
                 className="inline-flex items-center gap-2 rounded-full bg-surface px-5 py-2.5 text-sm font-semibold text-ink ring-1 ring-ink/10 transition-colors hover:bg-cream-deep dark:ring-line"
               >
                 Open recipe page

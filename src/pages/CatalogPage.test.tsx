@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Profiler } from 'react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FAVORITES_STORAGE_KEY } from '../favorites/favoritesContext'
 import { FavoritesProvider } from '../favorites/FavoritesProvider'
 import { CatalogPage } from './CatalogPage'
+import { RecipePage } from './RecipePage'
 
 const THUMB = 'https://www.themealdb.com/images/media/meals/'
 
@@ -20,6 +22,8 @@ const FIXTURES: Record<string, unknown[]> = {
   chicken: [meal('70', 'Chicken Curry')],
   cake: [meal('80', 'Chocolate Cake')],
   soup: [meal('90', 'Pea Soup')],
+  // 25 recipes, named "Dish 1" to "Dish 25".
+  dish: Array.from({ length: 25 }, (_, index) => meal(String(1001 + index), `Dish ${index + 1}`)),
 }
 
 function jsonResponse(body: unknown) {
@@ -45,13 +49,27 @@ function searchedTerms(): string[] {
   return fetchMock.mock.calls.map(([url]) => termOf(String(url)))
 }
 
-function renderCatalog(url = '/') {
+/** The URL query string, for tests that check it. */
+function LocationSearch() {
+  return <output data-testid="location">{useLocation().search}</output>
+}
+
+function renderCatalog(url = '/', onCommit: () => void = () => {}) {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <FavoritesProvider>
         <Routes>
-          <Route path="/" element={<CatalogPage />} />
+          <Route
+            path="/"
+            element={
+              <Profiler id="catalog" onRender={onCommit}>
+                <CatalogPage />
+              </Profiler>
+            }
+          />
+          <Route path="/recipe/:id" element={<RecipePage />} />
         </Routes>
+        <LocationSearch />
       </FavoritesProvider>
     </MemoryRouter>,
   )
@@ -302,5 +320,212 @@ describe('CatalogPage recipe modal', () => {
 
     expect(screen.getByRole('button', { name: 'Remove Flan from favorites' })).toHaveAttribute('aria-pressed', 'true')
     expect(JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) ?? '[]')).toEqual(['1'])
+  })
+})
+
+/** Gives jsdom a screen width: answers min-width and max-width queries, in px or rem. */
+function stubScreenWidth(initialWidth: number) {
+  let width = initialWidth
+  const listeners = new Set<() => void>()
+  const matches = (query: string) =>
+    [...query.matchAll(/\((min|max)-width: ([\d.]+)(px|rem)\)/g)].every(([, side, value, unit]) => {
+      const limit = Number(value) * (unit === 'rem' ? 16 : 1)
+      return side === 'min' ? width >= limit : width <= limit
+    }) && query.includes('width')
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() {
+      return matches(query)
+    },
+    media: query,
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+  }))
+  return (next: number) =>
+    act(() => {
+      width = next
+      listeners.forEach((listener) => listener())
+    })
+}
+
+const dishes = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, index) => `Dish ${from + index}`)
+
+async function openDishes(width: number, params = '', onCommit?: () => void) {
+  const resize = stubScreenWidth(width)
+  const user = userEvent.setup()
+  renderCatalog(`/?q=dish${params}`, onCommit)
+  await screen.findByText(/^25 recipes/)
+  return { user, resize }
+}
+
+const summary = () => screen.getByText(/^25 recipes/).textContent
+const urlSearch = () => screen.getByTestId('location').textContent
+
+describe('CatalogPage page size', () => {
+  it.each([
+    [390, 4, 7],
+    [639, 4, 7],
+    [640, 4, 7],
+    [641, 4, 7],
+    [768, 4, 7],
+    [1022, 4, 7],
+    [1023, 4, 7],
+    [1024, 6, 5],
+    [1100, 6, 5],
+    [1278, 6, 5],
+    [1279, 6, 5],
+    [1280, 8, 4],
+    [1440, 8, 4],
+  ])('at %i px shows %i cards and %i pages', async (width, cards, pages) => {
+    await openDishes(width)
+    expect(cardNames()).toEqual(dishes(1, cards))
+    expect(summary()).toBe(`25 recipes · page 1 of ${pages}`)
+  })
+
+  it.each([
+    [390, 7],
+    [1100, 5],
+    [1440, 4],
+  ])('at %i px the %i pages show every recipe once', async (width, pages) => {
+    const { user } = await openDishes(width)
+    const seen = cardNames()
+    for (let page = 2; page <= pages; page += 1) {
+      await user.click(screen.getByRole('button', { name: 'Next page' }))
+      await screen.findByText(`25 recipes · page ${page} of ${pages}`)
+      seen.push(...cardNames())
+    }
+    expect(seen).toEqual(dishes(1, 25))
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+  })
+
+  it('a width change goes to page 1 when the page no longer exists, and stays there', async () => {
+    // Every state React puts on the screen: the last page must not show on the way to page 1.
+    const summaries = new Set<string | null | undefined>()
+    const { resize } = await openDishes(390, '&page=7', () =>
+      summaries.add(screen.queryByText(/^25 recipes/)?.textContent),
+    )
+    expect(summary()).toBe('25 recipes · page 7 of 7')
+
+    summaries.clear()
+    resize(1440)
+    await waitFor(() => expect(urlSearch()).toBe('?q=dish'))
+    expect([...summaries]).toEqual(['25 recipes · page 1 of 4'])
+    expect(cardNames()).toEqual(dishes(1, 8))
+
+    resize(390)
+    expect(summary()).toBe('25 recipes · page 1 of 7')
+  })
+
+  it('a width change keeps the page number when the page still exists', async () => {
+    const { resize } = await openDishes(390, '&page=3')
+    expect(cardNames()).toEqual(dishes(9, 12))
+
+    resize(1440)
+    expect(summary()).toBe('25 recipes · page 3 of 4')
+    expect(cardNames()).toEqual(dishes(17, 24))
+    expect(urlSearch()).toBe('?q=dish&page=3')
+  })
+
+  it('a link to a page that does not exist opens the last page', async () => {
+    await openDishes(1440, '&page=7')
+    expect(summary()).toBe('25 recipes · page 4 of 4')
+    expect(cardNames()).toEqual(['Dish 25'])
+    // The URL follows the page on the screen.
+    await waitFor(() => expect(urlSearch()).toBe('?q=dish&page=4'))
+  })
+
+  it('after a link to a page that does not exist, a narrower screen keeps the page shown', async () => {
+    const { resize } = await openDishes(1440, '&page=7')
+    await waitFor(() => expect(summary()).toBe('25 recipes · page 4 of 4'))
+
+    resize(390)
+    expect(summary()).toBe('25 recipes · page 4 of 7')
+    expect(cardNames()).toEqual(dishes(13, 16))
+    expect(urlSearch()).toBe('?q=dish&page=4')
+  })
+
+  it('an empty API answer keeps the page in the URL', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ meals: null }))
+    renderCatalog('/?q=dish&page=3')
+    await screen.findByRole('heading', { name: 'No recipes found. Try another search.' })
+    await pastDebounce()
+    expect(urlSearch()).toBe('?q=dish&page=3')
+  })
+
+  it('focuses the results heading when the card that opened the modal is gone', async () => {
+    const { user, resize } = await openDishes(768, '&page=2')
+    await user.click(screen.getByRole('button', { name: 'Dish 5' }))
+    resize(1024)
+    expect(cardNames()).toEqual(dishes(7, 12))
+
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close recipe' }))
+    expect(screen.getByRole('heading', { name: 'Results for “dish”' })).toHaveFocus()
+  })
+
+  it('removes an invalid page from the URL', async () => {
+    await openDishes(1440, '&page=abc')
+    expect(summary()).toBe('25 recipes · page 1 of 4')
+    await waitFor(() => expect(urlSearch()).toBe('?q=dish'))
+  })
+
+  it('does not change the URL of a valid page', async () => {
+    await openDishes(1440, '&page=3')
+    await pastDebounce()
+    expect(summary()).toBe('25 recipes · page 3 of 4')
+    expect(urlSearch()).toBe('?q=dish&page=3')
+  })
+})
+
+describe('CatalogPage return from a recipe page', () => {
+  /** Opens the recipe page from the modal. The recipe page looks the recipe up with its own request. */
+  async function openRecipePage(user: ReturnType<typeof userEvent.setup>, name: string) {
+    fetchMock.mockImplementation(async (url: string) => {
+      const id = new URL(url).searchParams.get('i')
+      if (!id) return answer(termOf(url))
+      return jsonResponse({ meals: [meal(id, name)] })
+    })
+    await user.click(screen.getByRole('button', { name }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('link', { name: 'Open recipe page' }))
+    await screen.findByRole('heading', { level: 1, name })
+  }
+
+  it('opens the page that has the recipe at the new width, and scrolls to its card', async () => {
+    const { user, resize } = await openDishes(390, '&page=4')
+    await openRecipePage(user, 'Dish 14')
+    resize(1440)
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+    await user.click(screen.getByRole('link', { name: 'Back to recipes' }))
+
+    await screen.findByText('25 recipes · page 2 of 4')
+    expect(cardNames()).toEqual(dishes(9, 16))
+    await waitFor(() => expect(urlSearch()).toBe('?q=dish&page=2'))
+    await waitFor(() => expect(scroll).toHaveBeenCalled())
+    expect(scroll.mock.contexts[0]).toHaveTextContent('Dish 14')
+
+    // Browsing goes on as usual from here.
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    await screen.findByText('25 recipes · page 3 of 4')
+    expect(cardNames()).toEqual(dishes(17, 24))
+  })
+
+  it('keeps the page when the width did not change', async () => {
+    const { user } = await openDishes(390, '&page=4')
+    await openRecipePage(user, 'Dish 14')
+    await user.click(screen.getByRole('link', { name: 'Back to recipes' }))
+
+    await screen.findByText('25 recipes · page 4 of 7')
+    expect(urlSearch()).toBe('?q=dish&page=4')
+  })
+
+  it('a width change after the return follows the usual rule: page 1 when the page is gone', async () => {
+    const { user, resize } = await openDishes(390, '&page=7')
+    await openRecipePage(user, 'Dish 25')
+    await user.click(screen.getByRole('link', { name: 'Back to recipes' }))
+    await screen.findByText('25 recipes · page 7 of 7')
+    await pastDebounce()
+
+    resize(1440)
+    expect(summary()).toBe('25 recipes · page 1 of 4')
   })
 })
